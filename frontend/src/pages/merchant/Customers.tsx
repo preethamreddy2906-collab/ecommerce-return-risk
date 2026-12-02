@@ -347,10 +347,10 @@ export default function Customers() {
 
             <ul className="divide-y divide-slate-100 text-sm">
 
-              {open.history.map(h => (
+              {open.history.map((h, idx) => (
 
                 <li
-                  key={h.orderId}
+                  key={`${h.orderId}-${idx}`}
                   className="flex justify-between py-1.5"
                 >
 

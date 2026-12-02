@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
-import { getProducts } from '../../api/client'
+import { getShopProducts } from '../../api/client'
 import { useAsync } from '../../hooks'
 import { useCart } from '../../context/CartContext'
 import { ProductImage } from '../../components/products/ProductImage'
 import { inr } from '../../utils'
 export default function Shop() {
-  const { data, loading, error } = useAsync(getProducts); const { add } = useCart()
-  const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [max, setMax] = useState(15000); const [sort, setSort] = useState('popular')
+  const { data, loading, error } = useAsync(getShopProducts); const { add } = useCart()
+  const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [max, setMax] = useState(1000); const [sort, setSort] = useState('popular')
   const cats = ['All', ...Array.from(new Set(data?.map(p => p.category) ?? []))]
   const list = useMemo(() => (data ?? []).filter(p => (cat === 'All' || p.category === cat) && p.price <= max && `${p.name} ${p.brand}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : b.popularity - a.popularity), [data, q, cat, max, sort])
@@ -18,7 +18,7 @@ export default function Shop() {
     <div className="flex flex-wrap gap-3">
       <input aria-label="Search products" placeholder="Search products" value={q} onChange={e => setQ(e.target.value)} className={`${field} w-64`} />
       <select aria-label="Category" value={cat} onChange={e => setCat(e.target.value)} className={field}>{cats.map(c => <option key={c}>{c}</option>)}</select>
-      <select aria-label="Maximum price" value={max} onChange={e => setMax(+e.target.value)} className={field}>{[2000, 5000, 15000].map(v => <option key={v} value={v}>Up to {inr(v)}</option>)}</select>
+      <select aria-label="Maximum price" value={max} onChange={e => setMax(+e.target.value)} className={field}>{[50, 200, 1000].map(v => <option key={v} value={v}>Up to {inr(v)}</option>)}</select>
       <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value)} className={field}><option value="popular">Most popular</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
     {error && <p role="alert" className="text-red-700">Couldn't load products: {error}</p>}
     {loading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map(i => <div key={i} className="h-64 animate-pulse rounded-lg bg-white" />)}</div>

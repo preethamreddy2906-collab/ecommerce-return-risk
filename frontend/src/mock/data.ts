@@ -28,7 +28,7 @@ export const mockDashboard: DashboardAnalytics = {
 export const mockAgent = (question: string): AgentResponse => ({
   question,
   sql: `SELECT p.name, SUM(oi.price * oi.quantity) AS revenue,\n       SUM(CASE WHEN o.status = 'Returned' THEN oi.price * oi.quantity ELSE 0 END) AS returned_value\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nJOIN products p ON p.id = oi.product_id\nGROUP BY p.name\nORDER BY returned_value DESC\nLIMIT 5;`,
-  result: products.slice(0, 4).map(p => ({ product: p.name, revenue: p.revenue, estimated_loss: p.potentialLoss })),
+  result: products.slice(0, 4).map(p => ({ product: p.name, revenue: p.revenue, estimated_loss: p.potentialLoss ?? 0 })),
   answer: 'Nike Air Max 270 is your largest source of loss at $12,400, driven by an 18.2% return rate. Footwear and apparel account for most of the exposure; size-related returns are the likely cause.',
 })
 

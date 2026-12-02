@@ -18,7 +18,7 @@ export function RevenueChart({ data }: { data: TimePoint[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>
             <CartesianGrid stroke="#e2e8f0" vertical={false} />
-            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickLine={false} interval={4} />
+            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickLine={false} interval={data.length > 12 ? Math.floor(data.length / 6) : 0} />
             <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
             <Tooltip />
             <Area type="monotone" dataKey={m} stroke="#4338ca" fill="#eef2ff" strokeWidth={2} />

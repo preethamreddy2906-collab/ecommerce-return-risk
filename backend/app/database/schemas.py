@@ -1,7 +1,6 @@
 from datetime import datetime
-from typing import Optional
-
-from pydantic import BaseModel, ConfigDict
+from typing import Optional,List
+from pydantic import BaseModel, ConfigDict,Field
 
 
 # =========================
@@ -91,8 +90,7 @@ class OrderBase(BaseModel):
     num_of_item: int
 
 
-class OrderCreate(OrderBase):
-    pass
+
 
 
 class OrderResponse(OrderBase):
@@ -122,10 +120,17 @@ class OrderItemBase(BaseModel):
 
 
 class OrderItemCreate(OrderItemBase):
-    pass
+    product_id:int
+    quantity:int=Field(gt=0)
+    sale_price:float=Field(ge=0)
 
 
 class OrderItemResponse(OrderItemBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class OrderCreate(OrderBase):
+    user_id:int
+    item:List[OrderItemCreate]=Field(ge=0)

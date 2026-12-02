@@ -8,7 +8,7 @@ from .api.routes_analytics import router as analytics_router
 from .api.routes_reports import router as reports_router
 from .api.routes_agent import router as agent_router
 from .api.routes_predictions import router as predictions_router
-
+from .api.routes_shipping import router as shipping_router
 
 app = FastAPI(
     title="E-Commerce AI API",
@@ -30,6 +30,7 @@ app.include_router(analytics_router)
 app.include_router(reports_router)
 app.include_router(agent_router)
 app.include_router(predictions_router)
+app.include_router(shipping_router)
 
 @app.get("/")
 def root():

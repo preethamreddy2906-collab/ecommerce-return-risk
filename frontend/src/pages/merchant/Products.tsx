@@ -353,7 +353,7 @@ export default function Products() {
           }
           className={sel}
         >
-          {[0, 30000, 50000].map(
+          {[0, 1000, 3000, 5000].map(
             v => (
               <option
                 key={v}

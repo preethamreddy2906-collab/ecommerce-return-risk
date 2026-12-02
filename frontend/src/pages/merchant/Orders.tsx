@@ -8,15 +8,17 @@ import type { MerchantOrder, OrderStatus, Risk } from '../../types/api'
 import { inr } from '../../utils'
 const PAGE = 8
 export default function Orders() {
-  const { data, loading, error } = useAsync(getOrders); const { orders: placed } = useCart()
+  const { data, loading, error } = useAsync(getOrders); const { orders: placed, activeProfile } = useCart()
   const [status, setStatus] = useState('All'); const [risk, setRisk] = useState('All'); const [sortDesc, setSortDesc] = useState(true); const [page, setPage] = useState(0); const [open, setOpen] = useState<MerchantOrder | null>(null)
-  // Orders placed on the storefront this session appear immediately (until the backend is connected).
   const rows = useMemo(() => {
-    const fresh: MerchantOrder[] = placed.map(p => ({ id: p.id, customer: 'New customer', email: 'u1@example.com', date: p.placedAt, status: 'Processing' as OrderStatus, risk: 'MEDIUM' as Risk, returnProbability: null,
-      items: p.lines.map(l => ({ name: l.product.name, quantity: l.quantity, price: l.product.price })), revenue: p.total, customerReturnRate: 0, customerOrders: 1 }))
+    const dbIds = new Set((data ?? []).map(o => o.id))
+    const fresh: MerchantOrder[] = placed
+      .filter(p => !dbIds.has(p.id))
+      .map(p => ({ id: p.id, customer: activeProfile?.name ?? 'Customer', email: activeProfile?.email ?? '', date: p.placedAt, status: 'Processing' as OrderStatus, risk: (p.risk ?? 'MEDIUM') as Risk, returnProbability: p.returnProbability ?? null,
+        items: p.lines.map(l => ({ name: l.product.name, quantity: l.quantity, price: l.product.price })), revenue: p.total, customerReturnRate: activeProfile?.returnRate ?? 0, customerOrders: activeProfile?.orders ?? 1 }))
     return [...fresh, ...(data ?? [])].filter(o => (status === 'All' || o.status === status) && (risk === 'All' || o.risk === risk))
       .sort((a, b) => (sortDesc ? 1 : -1) * (+new Date(b.date) - +new Date(a.date)))
-  }, [data, placed, status, risk, sortDesc])
+  }, [data, placed, activeProfile, status, risk, sortDesc])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE)); const view = rows.slice(page * PAGE, page * PAGE + PAGE)
   const sel = 'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm'
   return (<div className="space-y-4">

@@ -10,8 +10,8 @@ const inr = (n: number) => '$' + n.toLocaleString('en-IN')
 const ranges = ['Today', 'Last 7 days', 'Last 30 days', 'Custom']
 export default function Overview() {
   const [range, setRange] = useState('Last 30 days')
-  const { data, loading, error } = useAsync(getDashboardAnalytics)
-  const attention = data?.products.filter(p => p.risk !== 'LOW').sort((a, b) => b.potentialLoss - a.potentialLoss).slice(0, 3) ?? []
+  const { data, loading, error } = useAsync(() => getDashboardAnalytics(range), [range])
+  const attention = data?.products.filter(p => p.risk !== 'LOW').sort((a, b) => (b.potentialLoss ?? 0) - (a.potentialLoss ?? 0)).slice(0, 3) ?? []
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -28,7 +28,7 @@ export default function Overview() {
           <section className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2">
             <h2 className="mb-3 font-semibold">Return intelligence</h2>
             <div className="h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={data.series}>
-              <CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="date" interval={4} tick={{ fontSize: 12 }} tickLine={false} />
+              <CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="date" interval={data.series.length > 12 ? Math.floor(data.series.length / 6) : 0} tick={{ fontSize: 12 }} tickLine={false} />
               <YAxis tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={40} />
               <Tooltip formatter={(v: number) => `${(v * 100).toFixed(1)}%`} /><Line dataKey="returnRate" stroke="#dc2626" strokeWidth={2} dot={false} name="Return rate" /></LineChart></ResponsiveContainer></div>
           </section>
@@ -36,8 +36,8 @@ export default function Overview() {
             <h2 className="mb-3 font-semibold">Products requiring attention</h2>
             <ul className="space-y-3">{attention.map(p => (
               <li key={p.id} className="text-sm"><div className="flex justify-between"><span className="font-medium">{p.name}</span><RiskBadge risk={p.risk} /></div>
-                <p className="text-slate-500">{(p.returnProbability * 100).toFixed(1)}% return probability · {(p.returnRate * 100).toFixed(1)}% return rate</p>
-                <p className="text-slate-500">{inr(p.revenue)} revenue · <span className="text-red-600">{inr(p.potentialLoss)} potential loss</span></p></li>))}</ul>
+                <p className="text-slate-500">{((p.returnProbability ?? p.returnRate) * 100).toFixed(1)}% return probability · {(p.returnRate * 100).toFixed(1)}% return rate</p>
+                <p className="text-slate-500">{inr(p.revenue)} revenue · <span className="text-red-600">{inr(p.potentialLoss ?? 0)} potential loss</span></p></li>))}</ul>
           </section>
         </div>
         <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
