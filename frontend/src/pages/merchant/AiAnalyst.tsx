@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, Send, Trash2 } from 'lucide-react'
-import { askAIAnalyst } from '../../api/client'
+import { useAskAIAnalyst } from '../../hooks'
 import { useToast } from '../../context/ToastContext'
 import type { AgentResponse } from '../../types/api'
 type Msg = { id: number; role: 'user' | 'ai'; at: string; text?: string; res?: AgentResponse; error?: boolean; pending?: boolean }
@@ -9,6 +9,7 @@ const now = () => new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minu
 const KW = /(\b(?:SELECT|FROM|JOIN|ON|WHERE|GROUP BY|ORDER BY|LIMIT|SUM|CASE|WHEN|THEN|ELSE|END|AS|DESC)\b)/g
 export default function AiAnalyst() {
   const toast = useToast()
+  const askAIAnalyst = useAskAIAnalyst()
   const [msgs, setMsgs] = useState<Msg[]>([]); const [q, setQ] = useState(''); const id = useRef(0)
   const busy = msgs.some(m => m.pending)
   async function ask(text: string) {

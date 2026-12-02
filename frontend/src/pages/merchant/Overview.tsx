@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { getDashboardAnalytics } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useDashboardAnalyticsQuery } from '../../hooks'
 import { KpiCard, KpiSkeleton } from '../../components/ui/KpiCard'
 import { RiskBadge } from '../../components/ui/Badge'
 import { RevenueChart } from '../../components/charts/RevenueChart'
@@ -10,7 +9,7 @@ const inr = (n: number) => '$' + n.toLocaleString('en-IN')
 const ranges = ['Today', 'Last 7 days', 'Last 30 days', 'Custom']
 export default function Overview() {
   const [range, setRange] = useState('Last 30 days')
-  const { data, loading, error } = useAsync(() => getDashboardAnalytics(range), [range])
+  const { data, loading, error } = useDashboardAnalyticsQuery(range)
   const attention = data?.products.filter(p => p.risk !== 'LOW').sort((a, b) => (b.potentialLoss ?? 0) - (a.potentialLoss ?? 0)).slice(0, 3) ?? []
   return (
     <div className="space-y-6">

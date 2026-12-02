@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
-import { getShopProducts } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useShopProductsQuery } from '../../hooks'
 import { useCart } from '../../context/CartContext'
 import { ProductImage } from '../../components/products/ProductImage'
 import { inr } from '../../utils'
 export default function Shop() {
-  const { data, loading, error } = useAsync(getShopProducts); const { add } = useCart()
+  const { data, loading, error } = useShopProductsQuery(); const { add } = useCart()
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [max, setMax] = useState(1000); const [sort, setSort] = useState('popular')
   const cats = ['All', ...Array.from(new Set(data?.map(p => p.category) ?? []))]
   const list = useMemo(() => (data ?? []).filter(p => (cat === 'All' || p.category === cat) && p.price <= max && `${p.name} ${p.brand}`.toLowerCase().includes(q.toLowerCase()))

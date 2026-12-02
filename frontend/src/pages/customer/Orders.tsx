@@ -1,16 +1,18 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getCustomerOrders } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useCustomerOrdersQuery } from '../../hooks'
 import { useCart } from '../../context/CartContext'
 import { RiskBadge } from '../../components/ui/Badge'
+import { Modal } from '../../components/ui/Modal'
+import { ShipmentTrackerCard } from '../../components/orders/ShipmentTrackerCard'
+import { ShipmentOptionsCard } from '../../components/orders/ShipmentOptionsCard'
+import type { UserOrder } from '../../types/api'
 import { inr } from '../../utils'
 
 export default function Orders() {
   const { activeProfile } = useCart()
-  const { data: orders, loading, error } = useAsync(
-    () => (activeProfile ? getCustomerOrders(activeProfile.id) : Promise.resolve([])),
-    [activeProfile?.id]
-  )
+  const [selectedOrder, setSelectedOrder] = useState<UserOrder | null>(null)
+  const { data: orders, loading, error } = useCustomerOrdersQuery(activeProfile?.id)
 
   return (
     <div className="space-y-6">
@@ -45,7 +47,7 @@ export default function Orders() {
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-              <tr>{['Order ID', 'Date', 'Items', 'Amount', 'Status', 'Predicted risk'].map(h => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
+              <tr>{['Order ID', 'Date', 'Items', 'Amount', 'Status', 'Predicted risk', 'Shipment'].map(h => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
               {orders.map(o => (
@@ -65,11 +67,27 @@ export default function Orders() {
                       <span className="text-xs text-slate-400">Historical</span>
                     )}
                   </td>
+                  <td className="px-4 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(o)}
+                      className="text-xs font-medium text-brand-600 hover:underline"
+                    >
+                      Track &amp; options
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {selectedOrder && (
+        <Modal title={`Order ${selectedOrder.id}`} onClose={() => setSelectedOrder(null)}>
+          <ShipmentTrackerCard orderId={selectedOrder.id} />
+          <ShipmentOptionsCard orderId={selectedOrder.id} />
+        </Modal>
       )}
     </div>
   )

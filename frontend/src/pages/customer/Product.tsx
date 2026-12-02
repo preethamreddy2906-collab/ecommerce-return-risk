@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getShopProducts } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useShopProductsQuery } from '../../hooks'
 import { useCart } from '../../context/CartContext'
 import { ProductImage } from '../../components/products/ProductImage'
 import { inr } from '../../utils'
 export default function ProductPage() {
   const { id } = useParams(); const nav = useNavigate(); const { add } = useCart(); const [qty, setQty] = useState(1)
-  const { data, loading } = useAsync(getShopProducts); const p = data?.find(x => x.id === id)
+  const { data, loading } = useShopProductsQuery(); const p = data?.find(x => x.id === id)
   if (loading) return <div className="h-80 animate-pulse rounded-lg bg-white" />
   if (!p) return <p className="py-12 text-center">Product not found. <Link to="/shop" className="text-brand-600 underline">Back to shop</Link></p>
   const stat = [['Return rate', `${(p.returnRate * 100).toFixed(1)}%`], ['Popularity', `${p.popularity}/100`], ['Availability', p.stock > 20 ? 'In stock' : `Only ${p.stock} left`]]

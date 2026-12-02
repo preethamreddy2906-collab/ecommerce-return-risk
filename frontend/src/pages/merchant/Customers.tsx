@@ -1,16 +1,23 @@
 import { useState } from 'react'
-import { getCustomers, getUserHistory } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useCustomersQuery, useUserHistoryQuery } from '../../hooks'
 import { RiskBadge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import type { Customer } from '../../types/api'
 import { inr } from '../../utils'
 
 export default function Customers() {
-  const { data, loading, error } = useAsync(getCustomers)
+  const { data, loading, error } = useCustomersQuery()
 
-  const [open, setOpen] = useState<Customer | null>(null)
-  const [historyLoading, setHistoryLoading] = useState(false)
+  const [selected, setSelected] = useState<Customer | null>(null)
+  const historyQuery = useUserHistoryQuery(selected?.id ?? null)
+  const open = selected
+    ? {
+        ...selected,
+        favoriteCategories: historyQuery.data?.favoriteCategories ?? selected.favoriteCategories,
+        history: historyQuery.data?.history ?? selected.history,
+      }
+    : null
+  const historyLoading = historyQuery.loading
 
   const n = data?.length ?? 0
 
@@ -59,35 +66,8 @@ export default function Customers() {
       ]
     : []
 
-  // Fetch detailed information when a customer is clicked
-  const handleCustomerClick = async (
-    customer: Customer
-  ) => {
-    // Open modal immediately
-    setOpen(customer)
-
-    // Show loading state
-    setHistoryLoading(true)
-
-    try {
-      const details = await getUserHistory(customer.id)
-
-      // Add the fetched history/details to the
-      // existing customer object
-      setOpen({
-        ...customer,
-        favoriteCategories:
-          details.favoriteCategories,
-        history: details.history
-      })
-    } catch (error) {
-      console.error(
-        'Failed to load customer history:',
-        error
-      )
-    } finally {
-      setHistoryLoading(false)
-    }
+  const handleCustomerClick = (customer: Customer) => {
+    setSelected(customer)
   }
 
   return (
@@ -248,8 +228,7 @@ export default function Customers() {
         <Modal
           title={open.name}
           onClose={() => {
-            setOpen(null)
-            setHistoryLoading(false)
+            setSelected(null)
           }}
         >
 

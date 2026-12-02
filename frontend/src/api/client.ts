@@ -1,4 +1,4 @@
-import type { AgentResponse, Customer, CustomerHistory, CustomerProfile, UserOrder, WeeklyReport, DashboardAnalytics, Order, OrderInput, MerchantOrder, Product, ProductStat, RiskPrediction } from '../types/api'
+import type { AgentResponse, Customer, CustomerHistory, CustomerProfile, OrderShippingResponse, ShipmentTracking, UserOrder, WeeklyReport, DashboardAnalytics, Order, OrderInput, MerchantOrder, Product, ProductStat, RiskPrediction } from '../types/api'
 import { mockAgent, mockCustomers, mockReport, mockDashboard, mockOrders, mockProducts } from '../mock/data'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -183,4 +183,16 @@ export const getCustomerOrders = (userId: string) =>
   withFallback<UserOrder[]>(
     () => http<UserOrder[]>(`/orders/user/${userId}`),
     () => []
+  )
+
+export const getOrderShipping = (orderId: string) =>
+  withFallback<OrderShippingResponse>(
+    () => http<OrderShippingResponse>(`/shipping/order/${orderId}`),
+    () => ({ order_id: Number(orderId), pickup_pincode: '110001', delivery_pincode: '560001', weight: 0.5, cod: 0, couriers: [] })
+  )
+
+export const trackOrderShipment = (orderId: string, awb?: string) =>
+  withFallback<ShipmentTracking>(
+    () => http<ShipmentTracking>(`/shipping/track/${orderId}${awb ? `?awb=${encodeURIComponent(awb)}` : ''}`),
+    () => ({ order_id: Number(orderId), source: 'order_fulfillment', awb_code: null, courier_name: null, current_status: 'Processing', origin: null, destination: null, etd: null, track_url: null, activities: [] })
   )

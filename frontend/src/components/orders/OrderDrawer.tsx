@@ -1,15 +1,16 @@
 import { useEffect } from 'react'
 import { useToast } from '../../context/ToastContext'
 import { X } from 'lucide-react'
-import { predictReturnRisk } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useReturnRiskQuery } from '../../hooks'
 import type { MerchantOrder } from '../../types/api'
 import { RiskMeter } from './RiskMeter'
+import { ShipmentOptionsCard } from './ShipmentOptionsCard'
+import { ShipmentTrackerCard } from './ShipmentTrackerCard'
 import { inr } from '../../utils'
 const steps = ['Order placed', 'Processing', 'Shipped', 'Delivered']
 export function OrderDrawer({ order, onClose }: { order: MerchantOrder; onClose: () => void }) {
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
-  const toast = useToast(); const pred = useAsync(() => predictReturnRisk(order.id), [order.id])
+  const toast = useToast(); const pred = useReturnRiskQuery(order.id)
   useEffect(() => { if (pred.data) toast('success', 'Prediction completed'); if (pred.error) toast('error', 'Prediction failed') }, [pred.data, pred.error]) // eslint-disable-line
   const reached = Math.max(0, steps.indexOf(order.status === 'Returned' ? 'Delivered' : order.status))
   const risk = pred.data
@@ -25,5 +26,7 @@ export function OrderDrawer({ order, onClose }: { order: MerchantOrder; onClose:
         <li className="flex justify-between py-1.5 font-semibold"><span>Order value</span><span>{inr(order.revenue)}</span></li></ul></section>
       <section><h3 className="mb-2 text-sm font-semibold">Timeline</h3><ol className="space-y-2 text-sm">{steps.map((s, i) => <li key={s} className={`flex items-center gap-2 ${i <= reached ? '' : 'text-slate-400'}`}>
         <span className={`h-2 w-2 rounded-full ${i <= reached ? 'bg-brand-600' : 'bg-slate-300'}`} />{s}</li>)}{order.status === 'Returned' && <li className="flex items-center gap-2 text-red-700"><span className="h-2 w-2 rounded-full bg-red-500" />Returned</li>}</ol></section>
+      <ShipmentTrackerCard orderId={order.id} />
+      <ShipmentOptionsCard orderId={order.id} />
     </aside></div>)
 }

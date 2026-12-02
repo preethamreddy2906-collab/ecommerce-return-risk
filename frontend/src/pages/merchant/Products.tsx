@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { getProducts } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useProductsQuery } from '../../hooks'
 import { RiskBadge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import type { ProductStat } from '../../types/api'
@@ -52,7 +51,7 @@ export default function Products() {
     data,
     loading,
     error,
-  } = useAsync(getProducts)
+  } = useProductsQuery()
 
   const [cat, setCat] = useState('All')
   const [brand, setBrand] = useState('All')

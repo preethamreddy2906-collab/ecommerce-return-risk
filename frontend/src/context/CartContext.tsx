@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getCustomerProfiles } from '../api/client'
+import { useCustomerProfilesQuery } from '../hooks'
 import type { CartLine, CustomerProfile, PlacedOrder, Product } from '../types/api'
 
 interface Ctx {
@@ -25,24 +25,19 @@ const PROFILE_KEY = 'merchantiq_active_profile_id'
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([])
   const [orders, setOrders] = useState<PlacedOrder[]>([])
-  const [profiles, setProfiles] = useState<CustomerProfile[]>([])
   const [activeId, setActiveId] = useState<string>(() => localStorage.getItem(PROFILE_KEY) ?? '')
-
-  const refreshProfiles = useCallback(async () => {
-    try {
-      const list = await getCustomerProfiles()
-      setProfiles(list)
-      if (list.length > 0) {
-        setActiveId(prev => (prev && list.some(p => p.id === prev) ? prev : list[0].id))
-      }
-    } catch {
-      // ignore if backend unavailable
-    }
-  }, [])
+  const profilesQuery = useCustomerProfilesQuery()
+  const profiles = profilesQuery.data ?? []
 
   useEffect(() => {
-    void refreshProfiles()
-  }, [refreshProfiles])
+    if (profiles.length > 0) {
+      setActiveId(prev => (prev && profiles.some(p => p.id === prev) ? prev : profiles[0].id))
+    }
+  }, [profiles])
+
+  const refreshProfiles = useCallback(async () => {
+    await profilesQuery.refetch()
+  }, [profilesQuery])
 
   const activeProfile = useMemo(
     () => profiles.find(p => p.id === activeId) ?? profiles[0] ?? null,

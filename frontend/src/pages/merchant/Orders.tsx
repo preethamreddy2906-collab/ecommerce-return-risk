@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { getOrders } from '../../api/client'
-import { useAsync } from '../../hooks'
+import { useOrdersQuery } from '../../hooks'
 import { useCart } from '../../context/CartContext'
 import { RiskBadge } from '../../components/ui/Badge'
 import { OrderDrawer } from '../../components/orders/OrderDrawer'
@@ -8,7 +7,7 @@ import type { MerchantOrder, OrderStatus, Risk } from '../../types/api'
 import { inr } from '../../utils'
 const PAGE = 8
 export default function Orders() {
-  const { data, loading, error } = useAsync(getOrders); const { orders: placed, activeProfile } = useCart()
+  const { data, loading, error } = useOrdersQuery(); const { orders: placed, activeProfile } = useCart()
   const [status, setStatus] = useState('All'); const [risk, setRisk] = useState('All'); const [sortDesc, setSortDesc] = useState(true); const [page, setPage] = useState(0); const [open, setOpen] = useState<MerchantOrder | null>(null)
   const rows = useMemo(() => {
     const dbIds = new Set((data ?? []).map(o => o.id))
