@@ -57,6 +57,8 @@ export default function Products() {
   const [brand, setBrand] = useState('All')
   const [risk, setRisk] = useState('All')
   const [minRev, setMinRev] = useState(0)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
 
   const [sort, setSort] =
     useState<keyof Row>('revenue')
@@ -82,7 +84,11 @@ export default function Products() {
               r.brand === brand) &&
             (risk === 'All' ||
               r.risk === risk) &&
-            r.revenue >= minRev
+            r.revenue >= minRev &&
+            (!search.trim() ||
+              `${r.name} ${r.brand ?? ''} ${r.category}`
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()))
         )
         .sort((x, y) => {
           const a = x[sort]
@@ -104,10 +110,15 @@ export default function Products() {
       brand,
       risk,
       minRev,
+      search,
       sort,
       desc,
     ]
   )
+
+  const PAGE = 15
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE))
+  const view = rows.slice(page * PAGE, page * PAGE + PAGE)
 
   const opts = (
     k: 'category' | 'brand'
@@ -162,44 +173,60 @@ export default function Products() {
   }: {
     title: string
     k: 'category' | 'brand'
-  }) => (
-    <section className="rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 font-semibold">
-        {title}
-      </h2>
+  }) => {
+    const [showAll, setShowAll] = useState(false)
+    const grouped = group(all, k).sort((x, y) => y.revenue - x.revenue)
+    const limit = showAll ? 12 : 5
+    const visible = grouped.slice(0, limit)
+    const maxRev = visible[0]?.revenue || 1
 
-      <table className="w-full text-left text-sm">
-        <tbody>
-          {group(all, k)
-            .sort(
-              (x, y) =>
-                y.revenue - x.revenue
+    return (
+      <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold text-slate-900">{title}</h2>
+            <p className="text-xs text-slate-400">
+              Top {visible.length} of {grouped.length} by revenue
+            </p>
+          </div>
+          {grouped.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setShowAll(s => !s)}
+              className="text-xs font-medium text-brand-600 hover:underline"
+            >
+              {showAll ? 'Show top 5' : 'Show top 12'}
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          {visible.map(g => {
+            const pct = Math.max(4, Math.round((g.revenue / maxRev) * 100))
+            return (
+              <div key={g.name} className="space-y-1 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium text-slate-800">{g.name}</span>
+                  <div className="flex shrink-0 items-center gap-3 tabular-nums">
+                    <span className="font-semibold text-slate-900">{inr(g.revenue)}</span>
+                    <span className="w-20 text-right text-xs text-slate-500">
+                      {(g.returnRate * 100).toFixed(1)}% ret.
+                    </span>
+                  </div>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-brand-600/80 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
             )
-            .map(g => (
-              <tr
-                key={g.name}
-                className="border-t border-slate-100"
-              >
-                <td className="py-1.5">
-                  {g.name}
-                </td>
-
-                <td className="tabular-nums">
-                  {inr(g.revenue)}
-                </td>
-
-                <td className="text-right tabular-nums text-slate-500">
-                  {(
-                    g.returnRate * 100
-                  ).toFixed(1)}
-                  % returns
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </section>
-  )
+          })}
+        </div>
+      </section>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -286,14 +313,26 @@ export default function Products() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          aria-label="Search products"
+          placeholder="Search product, brand, category…"
+          value={search}
+          onChange={e => {
+            setSearch(e.target.value)
+            setPage(0)
+          }}
+          className={`${sel} w-64`}
+        />
 
         <select
           aria-label="Category"
           value={cat}
-          onChange={e =>
+          onChange={e => {
             setCat(e.target.value)
-          }
+            setPage(0)
+          }}
           className={sel}
         >
           {opts('category').map(
@@ -422,7 +461,7 @@ export default function Products() {
                   <div className="h-4 animate-pulse rounded bg-slate-100" />
                 </td>
               </tr>
-            ) : rows.length === 0 ? (
+            ) : view.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
@@ -433,7 +472,7 @@ export default function Products() {
                 </td>
               </tr>
             ) : (
-              rows.map(r => (
+              view.map(r => (
                 <tr
                   key={r.id}
                   tabIndex={0}
@@ -488,6 +527,33 @@ export default function Products() {
 
           </tbody>
         </table>
+      </div>
+
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-slate-500">
+          Showing {rows.length === 0 ? 0 : page * PAGE + 1}–{Math.min((page + 1) * PAGE, rows.length)} of {rows.length} products
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page === 0}
+            onClick={() => setPage(p => p - 1)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-slate-500">
+            Page {page + 1} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pages - 1}
+            onClick={() => setPage(p => p + 1)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       </div>
 
       {/* Product details */}

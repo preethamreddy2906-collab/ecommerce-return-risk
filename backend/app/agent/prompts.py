@@ -121,7 +121,8 @@ IMPORTANT RULES:
 13. Do not invent columns.
 14. Return ONLY SQL. No markdown.
 15. Do not wrap the SQL in ```sql blocks.
-16.Put the limit to 10
+16. If the question specifies a count N (e.g. top 3 or top 5), use LIMIT N; otherwise default to LIMIT 10.
+17. Historical order data spans 2019-01-12 through 2022-06-12 (plus any recent live orders); if asked about "last month" relative to historical store data without a year, anchor to MAX(created_at) or 2022-06-12.
 
 
 Merchant question:

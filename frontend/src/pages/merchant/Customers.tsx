@@ -1,13 +1,18 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useCustomersQuery, useUserHistoryQuery } from '../../hooks'
 import { RiskBadge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import type { Customer } from '../../types/api'
 import { inr } from '../../utils'
 
+const PAGE = 15
+
 export default function Customers() {
   const { data, loading, error } = useCustomersQuery()
 
+  const [search, setSearch] = useState('')
+  const [riskFilter, setRiskFilter] = useState('All')
+  const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<Customer | null>(null)
   const historyQuery = useUserHistoryQuery(selected?.id ?? null)
   const open = selected
@@ -18,6 +23,18 @@ export default function Customers() {
       }
     : null
   const historyLoading = historyQuery.loading
+
+  const filtered = useMemo(
+    () =>
+      (data ?? []).filter(
+        c =>
+          (riskFilter === 'All' || c.risk === riskFilter) &&
+          (!search.trim() || c.name.toLowerCase().includes(search.trim().toLowerCase()))
+      ),
+    [data, riskFilter, search]
+  )
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE))
+  const view = filtered.slice(page * PAGE, page * PAGE + PAGE)
 
   const n = data?.length ?? 0
 
@@ -123,8 +140,38 @@ export default function Customers() {
       </div>
 
 
+      {/* FILTERS */}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          aria-label="Search customers"
+          placeholder="Search customer name…"
+          value={search}
+          onChange={e => {
+            setSearch(e.target.value)
+            setPage(0)
+          }}
+          className="w-64 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+        />
+        <select
+          aria-label="Risk filter"
+          value={riskFilter}
+          onChange={e => {
+            setRiskFilter(e.target.value)
+            setPage(0)
+          }}
+          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+        >
+          {['All', 'LOW', 'MEDIUM', 'HIGH'].map(r => (
+            <option key={r} value={r}>
+              {r === 'All' ? 'All risk levels' : `${r} risk`}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* CUSTOMER TABLE */}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
 
         <table className="w-full text-left text-sm">
 
@@ -153,7 +200,7 @@ export default function Customers() {
 
           <tbody>
 
-            {data?.map(c => (
+            {view.map(c => (
               <tr
                 key={c.id}
                 tabIndex={0}
@@ -219,6 +266,33 @@ export default function Customers() {
 
         </table>
 
+      </div>
+
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-slate-500">
+          Showing {filtered.length === 0 ? 0 : page * PAGE + 1}–{Math.min((page + 1) * PAGE, filtered.length)} of {filtered.length} customers
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page === 0}
+            onClick={() => setPage(p => p - 1)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-slate-500">
+            Page {page + 1} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pages - 1}
+            onClick={() => setPage(p => p + 1)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       </div>
 
 

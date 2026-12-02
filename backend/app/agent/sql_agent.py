@@ -14,12 +14,12 @@ from .prompts import CORRECTION_PROMPT, SQL_PROMPT, VALIDATION_PROMPT
 
 load_dotenv()
 
-HF_TOKEN = os.getenv("HF_TOKEN")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
 llm = ChatOpenAI(
-    model="meta-llama/Llama-3.1-8B-Instruct",
-    api_key=HF_TOKEN,
-    base_url="https://router.huggingface.co/v1",
+    model="nvidia/nemotron-3.5-bolt-e4b",
+    api_key=NVIDIA_API_KEY or "missing",
+    base_url="https://integrate.api.nvidia.com/v1",
     temperature=0,
     timeout=25,
 )
@@ -51,13 +51,21 @@ def clean_sql(sql: str) -> str:
     return sql.strip()
 
 
-def validate_sql(sql: str):
+def validate_sql(sql: str) -> bool:
     normalized = sql.strip().lower()
-    if not (normalized.startswith("select") or normalized.startswith("with")):
+    # Strip a single trailing semicolon, but reject multiple statements
+    stripped = normalized.rstrip(";").strip()
+    if ";" in stripped:
         return False
-    dangerous_keywords = ["insert", "update", "delete", "drop", "alter", "truncate", "create", "grant", "revoke"]
+    if not (stripped.startswith("select") or stripped.startswith("with")):
+        return False
+    dangerous_keywords = [
+        "insert", "update", "delete", "drop", "alter", "truncate",
+        "create", "grant", "revoke", "copy", "execute", "call",
+        "do", "vacuum", "merge", "lock", "set",
+    ]
     for keyword in dangerous_keywords:
-        if re.search(rf"\b{keyword}\b", normalized):
+        if re.search(rf"\b{keyword}\b", stripped):
             return False
     return True
 
@@ -68,10 +76,24 @@ def validate_sql_semantics(question: str, sql: str):
     content = re.sub(r"^```json\s*", "", content, flags=re.IGNORECASE)
     content = re.sub(r"^```\s*", "", content)
     content = re.sub(r"\s*```$", "", content).strip()
+    match = re.search(r"\{.*\}", content, re.DOTALL)
+    if match:
+        content = match.group(0)
     try:
-        return json.loads(content)
+        parsed = json.loads(content)
+        return {
+            "valid": bool(parsed.get("valid", True)),
+            "reason": str(parsed.get("reason", "")),
+        }
     except json.JSONDecodeError:
         return {"valid": True, "reason": ""}
+
+
+def _execute_readonly(db: Session, sql: str) -> list[dict]:
+    db.execute(text("SET LOCAL TRANSACTION READ ONLY"))
+    result = db.execute(text(sql))
+    raw_rows = result.mappings().all()
+    return [{k: _json_safe(v) for k, v in dict(row).items()} for row in raw_rows]
 
 
 def _summarize_answer(question: str, rows: list[dict]) -> str:
@@ -236,9 +258,9 @@ def generate_sql(question: str) -> tuple[str, bool]:
 def execute_sql(question: str, db: Session):
     sql, used_llm = generate_sql(question)
     if not used_llm:
-        result = db.execute(text(sql))
-        raw_rows = result.mappings().all()
-        rows = [{k: _json_safe(v) for k, v in dict(row).items()} for row in raw_rows]
+        if not validate_sql(sql):
+            raise ValueError("Generated fallback SQL failed read-only check.")
+        rows = _execute_readonly(db, sql)
         first = rows[0] if rows else {}
         summary_parts = [f"{k.replace('_', ' ')}: {v}" for k, v in list(first.items())[:4]]
         answer = (
@@ -252,6 +274,7 @@ def execute_sql(question: str, db: Session):
             "result": rows,
             "answer": answer,
             "attempts": 1,
+            "mode": "fallback",
         }
 
     max_attempts = 3
@@ -277,9 +300,7 @@ def execute_sql(question: str, db: Session):
             continue
 
         try:
-            result = db.execute(text(sql))
-            raw_rows = result.mappings().all()
-            rows = [{k: _json_safe(v) for k, v in dict(row).items()} for row in raw_rows]
+            rows = _execute_readonly(db, sql)
             answer = _summarize_answer(question, rows)
 
             return {
@@ -288,6 +309,7 @@ def execute_sql(question: str, db: Session):
                 "result": rows,
                 "answer": answer,
                 "attempts": attempt + 1,
+                "mode": "llm",
             }
         except Exception as e:
             db.rollback()

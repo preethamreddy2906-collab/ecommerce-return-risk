@@ -1,4 +1,20 @@
-const tints = ['bg-indigo-100 text-indigo-700', 'bg-sky-100 text-sky-700', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-700', 'bg-rose-100 text-rose-700']
+const tints = [
+  'bg-gradient-to-br from-indigo-50 to-indigo-100/90 text-indigo-700',
+  'bg-gradient-to-br from-sky-50 to-sky-100/90 text-sky-700',
+  'bg-gradient-to-br from-emerald-50 to-emerald-100/90 text-emerald-700',
+  'bg-gradient-to-br from-amber-50 to-amber-100/90 text-amber-700',
+  'bg-gradient-to-br from-rose-50 to-rose-100/90 text-rose-700',
+]
 export function ProductImage({ name, id, large }: { name: string; id: string; large?: boolean }) {
-  return <div role="img" aria-label={name} className={`flex items-center justify-center font-semibold ${tints[Number(id.replace(/\D/g, '')) % tints.length]} ${large ? 'aspect-square rounded-lg text-6xl' : 'aspect-[4/3] rounded-t-lg text-4xl'}`}>{name.slice(0, 2)}</div>
+  const words = name.trim().split(/\s+/)
+  const initials = words.length >= 2 ? `${words[0][0]}${words[1][0]}`.toUpperCase() : name.slice(0, 2).toUpperCase()
+  return (
+    <div
+      role="img"
+      aria-label={name}
+      className={`flex items-center justify-center font-semibold tracking-wider ${tints[Number(id.replace(/\D/g, '')) % tints.length]} ${large ? 'aspect-square rounded-xl text-6xl' : 'aspect-[4/3] rounded-t-xl text-3xl'}`}
+    >
+      {initials}
+    </div>
+  )
 }

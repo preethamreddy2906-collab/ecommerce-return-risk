@@ -8,12 +8,12 @@ from langchain_openai import ChatOpenAI
 load_dotenv()
 
 out = StrOutputParser()
-HF_TOKEN = os.getenv("HF_TOKEN")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
 llm = ChatOpenAI(
-    model="meta-llama/Llama-3.1-8B-Instruct",
-    api_key=HF_TOKEN,
-    base_url="https://router.huggingface.co/v1",
+    model="nvidia/nemotron-3.5-bolt-e4b",
+    api_key=NVIDIA_API_KEY or "missing",
+    base_url="https://integrate.api.nvidia.com/v1",
     temperature=0,
     timeout=20,
 )
